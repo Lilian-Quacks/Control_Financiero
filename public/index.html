@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control Financiero</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">$</div>
+        <div>
+          <h1 class="brand-title">Control Financiero</h1>
+          <p class="brand-sub">Gestión de cuotas, parcialidades, egresos, corte de caja</p>
+        </div>
+      </div>
+
+      <div id="userBar" class="user-bar hidden">
+        <div class="user-info">
+          <span id="userBadge" class="user-name"></span>
+          <span id="userRoleSub" class="user-role"></span>
+        </div>
+        <button onclick="logout()" class="btn btn-outline-danger">Cerrar sesión</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="alertBox" class="alert hidden"></div>
+
+    <!-- VISTA 1: LOGIN -->
+    <section id="loginView" class="login-card">
+      <span class="pill pill-plum"><span class="dot"></span>Acceso al sistema</span>
+      <h2 class="login-heading">Iniciar sesión</h2>
+      <p class="login-sub">Ingresa con tu cuenta de administrador o socio de la asociación.</p>
+
+      <form id="loginForm" autocomplete="off">
+        <div class="field">
+          <label for="loginCorreo">Correo electrónico</label>
+          <input type="email" id="loginCorreo" autocomplete="off" required placeholder="ejemplo@asociacion.org" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Contraseña</label>
+          <div class="password-field">
+            <input type="password" id="loginPassword" autocomplete="off" required placeholder="••••••••••" />
+            <button type="button" class="password-toggle" data-password-input="loginPassword" aria-label="Mostrar contraseña" title="Mostrar contraseña">
+              <svg class="eye-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2.5 12s3.5-5.5 9.5-5.5 9.5 5.5 9.5 5.5-3.5 5.5-9.5 5.5S2.5 12 2.5 12Z"></path>
+                <circle cx="12" cy="12" r="2.5"></circle>
+                <path class="eye-slash" d="M4 20 20 4"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="loginRemember" />
+          Recuérdame
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">Iniciar sesión</button>
+      </form>
+    </section>
+
+    <!-- VISTA 2: PANEL ADMINISTRADOR -->
+    <section id="adminView" class="hidden">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span>Total Histórico Recaudado</span>
+            <span class="dot" style="background:#1E6B3A;"></span>
+          </div>
+          <p id="cardRecaudado" class="kpi-value emerald mono">$0.00</p>
+          <p class="kpi-sub">Ingresos acumulados por abonos</p>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span>Total Gastado (Egresos)</span>
+            <span class="dot" style="background:#9B1C1C;"></span>
+          </div>
+          <p id="cardGastado" class="kpi-value rose mono">$0.00</p>
+          <p class="kpi-sub">Gastos operativos registrados</p>
+        </div>
+
+        <div class="kpi-card highlight">
+          <div class="kpi-top">
+            <span>Saldo Neto Disponible en Caja</span>
+            <span class="dot" style="background:#6E5184;"></span>
+          </div>
+          <p id="cardSaldoNeto" class="kpi-value plum mono">$0.00</p>
+          <p class="kpi-sub">Recaudado menos egresos</p>
+        </div>
+      </div>
+
+      <div class="tabs no-print">
+        <button onclick="switchAdminTab('cargos')" id="tab-cargos" class="tab-btn active">1. Cargos y Cuotas</button>
+        <button onclick="switchAdminTab('pagos')" id="tab-pagos" class="tab-btn">2. Abonos / Parcialidades</button>
+        <button onclick="switchAdminTab('egresos')" id="tab-egresos" class="tab-btn">3. Egresos Operativos</button>
+        <button onclick="switchAdminTab('corte')" id="tab-corte" class="tab-btn">4. Corte de Caja</button>
+        <button onclick="switchAdminTab('usuarios')" id="tab-usuarios" class="tab-btn">5. Padrón de Socios</button>
+      </div>
+
+      <!-- TAB 1: CARGOS -->
+      <div id="panel-cargos" class="admin-panel">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Generar Cuotas Mensuales</h3>
+              <span class="pill pill-plum">Ordinaria</span>
+            </div>
+            <form id="formCuotaMensual">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="cmMes">Mes (1-12)</label>
+                  <input type="number" id="cmMes" min="1" max="12" value="12" required class="mono" />
+                </div>
+                <div class="field">
+                  <label for="cmAnio">Año</label>
+                  <input type="number" id="cmAnio" min="2020" value="2026" required class="mono" />
+                </div>
+              </div>
+              <div class="field" style="margin-top:14px;">
+                <label for="cmConcepto">Concepto (opcional)</label>
+                <input type="text" id="cmConcepto" placeholder="Cuota Ordinaria Diciembre 2026" />
+              </div>
+              <div class="form-grid date-fields">
+                <div class="field">
+                  <label for="cmFechaEmision">Fecha de emisión</label>
+                  <input type="date" id="cmFechaEmision" required />
+                </div>
+                <div class="field">
+                  <label for="cmFechaVencimiento">Fecha de vencimiento (opcional)</label>
+                  <input type="date" id="cmFechaVencimiento" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">Generar a socios activos</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Emitir Cargo Extraordinario</h3>
+              <span class="pill pill-rose">Extraordinario</span>
+            </div>
+            <form id="formCargoExtra">
+              <div class="field">
+                <label for="ceConcepto">Concepto</label>
+                <input type="text" id="ceConcepto" required placeholder="Cooperación Evento Anual ISC" />
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="ceMonto">Monto ($)</label>
+                  <input type="number" step="0.01" min="1" id="ceMonto" required placeholder="250.00" class="mono" />
+                </div>
+                <div class="field">
+                  <label for="ceIdUsuario">Socio destino</label>
+                  <select id="ceIdUsuario"></select>
+                </div>
+              </div>
+              <div class="form-grid date-fields">
+                <div class="field">
+                  <label for="ceFechaEmision">Fecha de emisión</label>
+                  <input type="date" id="ceFechaEmision" required />
+                </div>
+                <div class="field">
+                  <label for="ceFechaVencimiento">Fecha de vencimiento (opcional)</label>
+                  <input type="date" id="ceFechaVencimiento" />
+                </div>
+              </div>
+              <label class="checkbox-row">
+                <input type="checkbox" id="ceTodos" onchange="toggleDestinoExtra()" />
+                Aplicar a todo el padrón de socios activos
+              </label>
+              <button type="submit" class="btn btn-rose btn-block">Registrar cargo extraordinario</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-header">
+            <h3 class="card-title">Listado General de Cargos</h3>
+            <button onclick="cargarCargosAdmin()" class="btn btn-soft-plum">Actualizar</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID Cargo</th>
+                  <th>Socio</th>
+                  <th>Tipo</th>
+                  <th>Concepto</th>
+                  <th class="text-right">Total</th>
+                  <th class="text-right">Pagado</th>
+                  <th class="text-right">Pendiente</th>
+                  <th>Estatus</th>
+                </tr>
+              </thead>
+              <tbody id="tablaCargosAdmin"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: ABONOS -->
+      <div id="panel-pagos" class="admin-panel hidden">
+        <div class="card narrow-form wide-form">
+          <div class="card-header">
+            <h3 class="card-title">Registrar Pago o Abono Parcial</h3>
+            <span class="pill pill-emerald">Transacción ACID</span>
+          </div>
+          <form id="formAbono">
+            <div class="form-grid">
+              <div class="field">
+                <label for="abIdUsuario">Seleccionar Socio</label>
+                <select id="abIdUsuario" required onchange="filtrarCargosPorSocio()"></select>
+              </div>
+              <div class="field">
+                <label for="abIdCargo">Cargo Pendiente / Parcial</label>
+                <select id="abIdCargo" required onchange="autocompletarSaldoCargo()">
+                  <option value="">Selecciona primero un socio...</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="abMonto">Monto Abonado ($)</label>
+                <input type="number" step="0.01" min="0.01" id="abMonto" required placeholder="150.00" class="mono" />
+              </div>
+              <div class="field">
+                <label for="abMetodo">Método de Pago</label>
+                <select id="abMetodo">
+                  <option value="EFECTIVO">EFECTIVO</option>
+                  <option value="TRANSFERENCIA">TRANSFERENCIA</option>
+                  <option value="TARJETA">TARJETA</option>
+                </select>
+              </div>
+              <div class="field col-span-2">
+                <label for="abReferencia">Referencia / Folio (opcional)</label>
+                <input type="text" id="abReferencia" placeholder="REC-001 o Folio SPEI" />
+              </div>
+              <div class="col-span-2">
+                <button type="submit" class="btn btn-primary btn-block">Aplicar Abono</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="table-card">
+          <div class="table-header">
+            <h3 class="card-title">Historial de Recibos y Parcialidades</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Folio Pago</th>
+                  <th>Fecha</th>
+                  <th>Socio</th>
+                  <th>Cargo</th>
+                  <th class="text-right">Abono</th>
+                  <th>Método</th>
+                  <th>Referencia</th>
+                </tr>
+              </thead>
+              <tbody id="tablaPagosAdmin"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: EGRESOS -->
+      <div id="panel-egresos" class="admin-panel hidden">
+        <div class="card narrow-form wide-form">
+          <div class="card-header">
+            <h3 class="card-title">Registrar Egreso Operativo</h3>
+            <span class="pill pill-danger">Egreso</span>
+          </div>
+          <form id="formEgreso">
+            <div class="form-grid">
+              <div class="field col-span-2">
+                <label for="egConcepto">Concepto del gasto</label>
+                <input type="text" id="egConcepto" required placeholder="Compra de papelería y recibos" />
+              </div>
+              <div class="field">
+                <label for="egCategoria">Categoría</label>
+                <input type="text" id="egCategoria" required placeholder="Papelería / Servicios / Mantenimiento" />
+              </div>
+              <div class="field">
+                <label for="egMonto">Monto ($)</label>
+                <input type="number" step="0.01" min="0.01" id="egMonto" required placeholder="320.00" class="mono" />
+              </div>
+              <div class="field col-span-2">
+                <label for="egComprobante">Comprobante / Factura (opcional)</label>
+                <input type="text" id="egComprobante" placeholder="FAC-9082" />
+              </div>
+              <div class="col-span-2">
+                <button type="submit" class="btn btn-danger btn-block">Registrar Egreso</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="table-card">
+          <div class="table-header">
+            <h3 class="card-title">Historial de Egresos</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Folio</th>
+                  <th>Fecha</th>
+                  <th>Concepto</th>
+                  <th>Categoría</th>
+                  <th class="text-right">Monto</th>
+                  <th>Comprobante</th>
+                </tr>
+              </thead>
+              <tbody id="tablaEgresosAdmin"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: CORTE DE CAJA -->
+      <div id="panel-corte" class="admin-panel hidden">
+        <div id="corteResultadoCard" class="card section-gap">
+          <h3 class="card-title" style="margin-bottom:16px;">Corte de Caja por Rango de Fechas</h3>
+          <form id="formCorte" class="corte-toolbar no-print">
+            <div class="corte-date-field">
+              <label for="corteInicio">Fecha Inicio</label>
+              <input type="date" id="corteInicio" required class="mono" />
+            </div>
+            <div class="corte-date-field">
+              <label for="corteFin">Fecha Fin</label>
+              <input type="date" id="corteFin" required class="mono" />
+            </div>
+            <div class="corte-actions">
+              <div class="corte-action-buttons">
+                <button type="submit" class="btn btn-primary">Calcular Corte</button>
+                <button type="button" onclick="exportarCorteCSV()" id="btnCsvCorte" class="btn btn-soft-emerald" disabled>Exportar CSV</button>
+                <button type="button" onclick="exportarCortePDF()" id="btnPrintCorte" class="btn btn-secondary" disabled>Exportar PDF</button>
+              </div>
+              <label class="checkbox-row corte-save-option">
+                <input type="checkbox" id="corteGuardar" />
+                Guardar registro en BD
+              </label>
+            </div>
+          </form>
+
+          <div id="cortePrintHeader" class="corte-report-header hidden">
+            <h2 class="card-title">Reporte de corte de caja</h2>
+            <p id="cortePrintRange" class="socio-sub"></p>
+          </div>
+
+          <div id="resultadoCorte" class="hidden">
+            <div class="corte-grid">
+              <div class="corte-box">
+                <p class="corte-label">Saldo Inicial</p>
+                <p id="corteSaldoInicial" class="corte-amount mono">$0.00</p>
+              </div>
+              <div class="corte-box emerald">
+                <p class="corte-label" style="color:#1E6B3A;">Ingresos Periodo</p>
+                <p id="corteIngresos" class="corte-amount mono" style="color:#1E6B3A;">$0.00</p>
+              </div>
+              <div class="corte-box rose">
+                <p class="corte-label" style="color:#9B1C1C;">Egresos Periodo</p>
+                <p id="corteEgresos" class="corte-amount mono" style="color:#9B1C1C;">$0.00</p>
+              </div>
+              <div class="corte-box plum">
+                <p class="corte-label" style="color:#6E5184;">Flujo Neto</p>
+                <p id="corteFlujo" class="corte-amount mono" style="color:#6E5184;">$0.00</p>
+              </div>
+              <div class="corte-box dark">
+                <p class="corte-label">Saldo Final Caja</p>
+                <p id="corteSaldoFinal" class="corte-amount mono">$0.00</p>
+              </div>
+            </div>
+
+            <div class="table-card section-gap">
+              <div class="table-header">
+                <h3 class="card-title">Ingresos del periodo</h3>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Folio</th>
+                      <th>Fecha</th>
+                      <th>Socio</th>
+                      <th>Método</th>
+                      <th>Referencia</th>
+                      <th class="text-right">Monto</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tablaCorteIngresos"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="table-card">
+              <div class="table-header">
+                <h3 class="card-title">Egresos del periodo</h3>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Folio</th>
+                      <th>Fecha</th>
+                      <th>Categoría</th>
+                      <th>Concepto</th>
+                      <th>Comprobante</th>
+                      <th class="text-right">Monto</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tablaCorteEgresos"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-header">
+            <h3 class="card-title">Historial de Cortes de Caja Guardados</h3>
+            <button onclick="cargarHistorialCortes()" class="btn btn-soft-plum">Actualizar</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID Corte</th>
+                  <th>Periodo</th>
+                  <th class="text-right">Saldo Inicial</th>
+                  <th class="text-right">Ingresos</th>
+                  <th class="text-right">Egresos</th>
+                  <th class="text-right">Balance Neto</th>
+                  <th class="text-right">Saldo Final</th>
+                  <th>Ejecutado por</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tablaCortesHistorial"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: SOCIOS / USUARIOS -->
+      <div id="panel-usuarios" class="admin-panel hidden">
+        <div class="card narrow-form wide-form">
+          <div class="card-header">
+            <h3 class="card-title">Registrar Nuevo Socio</h3>
+            <span class="pill pill-plum">Padrón</span>
+          </div>
+          <form id="formUsuario">
+            <div class="form-grid">
+              <div class="field">
+                <label for="usrNombre">Nombre completo</label>
+                <input type="text" id="usrNombre" required placeholder="Carlos Ruiz" />
+              </div>
+              <div class="field">
+                <label for="usrCorreo">Correo electrónico</label>
+                <input type="email" id="usrCorreo" required placeholder="carlos@asociacion.org" />
+              </div>
+              <div class="field">
+                <label for="usrPassword">Contraseña inicial</label>
+                <div class="password-field">
+                  <input type="password" id="usrPassword" required placeholder="123456" />
+                  <button type="button" class="password-toggle" data-password-input="usrPassword" aria-label="Mostrar contraseña" title="Mostrar contraseña">
+                    <svg class="eye-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M2.5 12s3.5-5.5 9.5-5.5 9.5 5.5 9.5 5.5-3.5 5.5-9.5 5.5S2.5 12 2.5 12Z"></path>
+                      <circle cx="12" cy="12" r="2.5"></circle>
+                      <path class="eye-slash" d="M4 20 20 4"></path>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="usrNumSocioPreview">Próximo número de socio</label>
+                <input type="text" id="usrNumSocioPreview" value="SOC-001" readonly />
+                <span class="hint">Vista previa; se confirma al guardar el socio.</span>
+              </div>
+              <div class="field" id="campoCuotaBase">
+                <label for="usrCuotaBase">Cuota mensual base ($)</label>
+                <input type="number" step="0.01" min="0" id="usrCuotaBase" value="500.00" class="mono" />
+                <span class="hint">Se usa al generar cuotas mensuales ordinarias.</span>
+              </div>
+              <div class="col-span-2">
+                <button type="submit" class="btn btn-primary btn-block">Guardar socio</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="table-card">
+          <div class="table-header">
+            <h3 class="card-title">Padrón de Socios Registrados</h3>
+            <button onclick="cargarUsuariosAdmin()" class="btn btn-soft-plum">Actualizar</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>No. Socio</th>
+                  <th>Nombre</th>
+                  <th>Correo</th>
+                  <th>Rol</th>
+                  <th class="text-right">Cuota Mensual Base</th>
+                  <th>Estatus</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tablaUsuariosAdmin"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- VISTA 3: PORTAL DEL SOCIO -->
+    <section id="socioView" class="hidden">
+      <div class="card socio-banner">
+        <div>
+          <span class="pill pill-plum">Portal del Socio</span>
+          <h2 class="socio-title">Mi Estado de Cuenta</h2>
+          <p class="socio-sub">Consulta exclusiva de tus cuotas, cargos y abonos registrados</p>
+        </div>
+        <div class="saldo-box">
+          <p class="saldo-box-label">Saldo Pendiente Total</p>
+          <p id="socioSaldoTotal" class="saldo-box-amount mono">$0.00</p>
+        </div>
+      </div>
+
+      <div class="table-card section-gap">
+        <div class="table-header">
+          <h3 class="card-title">Mis Cargos y Cuotas</h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Concepto</th>
+                <th>Tipo</th>
+                <th class="text-right">Total</th>
+                <th class="text-right">Abonado</th>
+                <th class="text-right">Saldo Pendiente</th>
+                <th>Estatus</th>
+              </tr>
+            </thead>
+            <tbody id="tablaSocioCargos"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <h3 class="card-title">Historial de Parcialidades Abonadas</h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Folio Recibo</th>
+                <th>Fecha</th>
+                <th>Cargo</th>
+                <th class="text-right">Monto Abonado</th>
+                <th>Método</th>
+                <th>Referencia</th>
+              </tr>
+            </thead>
+            <tbody id="tablaSocioAbonos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const esLiveServer = /^http:\/\/(localhost|127\.0\.0\.1):55\d{2}$/.test(window.location.origin);
+    const API = esLiveServer ? 'http://localhost:3000/api' : '/api';
+    const REMEMBERED_EMAIL_KEY = 'rememberedEmail';
+    let ultimoCorte = null;
+    let cortesHistorialCache = [];
+    let cargosCache = [];
+    let usuariosCache = [];
+
+    function getStoredAuthValue(key) {
+      return localStorage.getItem(key) || sessionStorage.getItem(key);
+    }
+
+    function clearStoredAuth() {
+      ['token', 'usuario'].forEach((key) => {
+        localStorage.removeItem(key);
+        sessionStorage.removeItem(key);
+      });
+    }
+
+    const money = (n) => `$${Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const fmtDate = (d) => d ? new Date(d).toLocaleString('es-MX') : '-';
+    const fmtShortDate = (d) => d ? String(d).slice(0, 10) : '-';
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[char]);
+
+    function badgeEstatus(estatus) {
+      if (estatus === 'LIQUIDADO') return '<span class="pill pill-emerald">LIQUIDADO</span>';
+      if (estatus === 'PARCIAL') return '<span class="pill pill-amber">PARCIAL</span>';
+      return '<span class="pill pill-danger">PENDIENTE</span>';
+    }
+
+    function showAlert(msg, isError = false) {
+      const box = document.getElementById('alertBox');
+      box.textContent = msg;
+      box.className = `alert ${isError ? 'alert-err' : 'alert-ok'}`;
+      setTimeout(() => box.classList.add('hidden'), 5000);
+    }
+
+    async function apiFetch(path, options = {}) {
+      const token = getStoredAuthValue('token');
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      const res = await fetch(`${API}${path}`, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Error en la petición');
+      return data;
+    }
+
+    function cargarCorreoRecordado() {
+      const correoRecordado = localStorage.getItem(REMEMBERED_EMAIL_KEY) || '';
+      document.getElementById('loginCorreo').value = correoRecordado;
+      document.getElementById('loginRemember').checked = Boolean(correoRecordado);
+    }
+
+    function toggleDestinoExtra() {
+      const todos = document.getElementById('ceTodos').checked;
+      document.getElementById('ceIdUsuario').disabled = todos;
+    }
+
+    function poblarSelectoresSocios() {
+      const miembros = usuariosCache.filter((u) => u.rol === 'MIEMBRO' && u.activo);
+      const selAbono = document.getElementById('abIdUsuario');
+      const selExtra = document.getElementById('ceIdUsuario');
+
+      selAbono.innerHTML = '<option value="">Selecciona un socio...</option>' +
+        miembros.map((m) => `<option value="${m.id_usuario}">${m.numero_socio || 'ID ' + m.id_usuario} · ${m.nombre_completo}</option>`).join('');
+
+      selExtra.innerHTML = '<option value="">Selecciona un socio...</option>' +
+        miembros.map((m) => `<option value="${m.id_usuario}">${m.numero_socio || 'ID ' + m.id_usuario} · ${m.nombre_completo}</option>`).join('');
+    }
+
+    function filtrarCargosPorSocio() {
+      const idUsuario = Number(document.getElementById('abIdUsuario').value);
+      const selCargo = document.getElementById('abIdCargo');
+      if (!idUsuario) {
+        selCargo.innerHTML = '<option value="">Selecciona primero un socio...</option>';
+        return;
+      }
+      const pendientes = cargosCache.filter((c) => Number(c.id_usuario) === idUsuario && c.estatus !== 'LIQUIDADO');
+      if (!pendientes.length) {
+        selCargo.innerHTML = '<option value="">Este socio no tiene cargos pendientes</option>';
+        return;
+      }
+      selCargo.innerHTML = '<option value="">Selecciona un cargo...</option>' +
+        pendientes.map((c) => `<option value="${c.id_cargo}" data-saldo="${c.saldo_pendiente}">#${c.id_cargo} · ${c.concepto} (Pendiente: ${money(c.saldo_pendiente)})</option>`).join('');
+    }
+
+    function autocompletarSaldoCargo() {
+      const sel = document.getElementById('abIdCargo');
+      const opt = sel.options[sel.selectedIndex];
+      const saldo = opt ? opt.getAttribute('data-saldo') : '';
+      if (saldo) document.getElementById('abMonto').value = saldo;
+    }
+
+    document.querySelectorAll('.password-toggle').forEach((button) => {
+      button.addEventListener('click', () => {
+        const input = document.getElementById(button.dataset.passwordInput);
+        const showing = input.type === 'text';
+        input.type = showing ? 'password' : 'text';
+        button.classList.toggle('is-visible', !showing);
+        button.setAttribute('aria-label', showing ? 'Mostrar contraseña' : 'Ocultar contraseña');
+        button.setAttribute('title', showing ? 'Mostrar contraseña' : 'Ocultar contraseña');
+      });
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const correo = document.getElementById('loginCorreo').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        const recordarCorreo = document.getElementById('loginRemember').checked;
+        const data = await apiFetch('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ correo, password })
+        });
+
+        clearStoredAuth();
+        const authStorage = recordarCorreo ? localStorage : sessionStorage;
+        authStorage.setItem('token', data.token);
+        authStorage.setItem('usuario', JSON.stringify(data.usuario));
+
+        document.getElementById('loginPassword').value = '';
+        if (recordarCorreo) {
+          localStorage.setItem(REMEMBERED_EMAIL_KEY, correo);
+        } else {
+          localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+        }
+        renderApp();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    });
+
+    function logout() {
+      clearStoredAuth();
+      document.getElementById('loginPassword').value = '';
+      renderApp();
+    }
+
+    function switchAdminTab(tab) {
+      document.querySelectorAll('.admin-panel').forEach((p) => p.classList.add('hidden'));
+      document.getElementById(`panel-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      document.getElementById(`tab-${tab}`).classList.add('active');
+
+      if (tab === 'cargos') cargarCargosAdmin();
+      if (tab === 'pagos') {
+        cargarCargosAdmin().then(filtrarCargosPorSocio);
+        cargarPagosAdmin();
+      }
+      if (tab === 'egresos') cargarEgresosAdmin();
+      if (tab === 'corte') cargarHistorialCortes();
+      if (tab === 'usuarios') cargarUsuariosAdmin();
+    }
+
+    async function cargarResumenAdmin() {
+      const res = await apiFetch('/egresos/resumen');
+      document.getElementById('cardRecaudado').textContent = money(res.total_recaudado);
+      document.getElementById('cardGastado').textContent = money(res.total_gastado);
+      document.getElementById('cardSaldoNeto').textContent = money(res.saldo_neto_disponible);
+    }
+
+    async function cargarCargosAdmin() {
+      const rows = await apiFetch('/cargos');
+      cargosCache = rows;
+      const tbody = document.getElementById('tablaCargosAdmin');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-row">No hay cargos registrados todavía.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map((c) => `
+        <tr>
+          <td class="mono" style="font-weight:700;">#${c.id_cargo}</td>
+          <td><span class="mono" style="color:#6C6573;font-size:12px;">${c.numero_socio || 'ID ' + c.id_usuario}</span> · ${c.nombre_completo}</td>
+          <td><span class="pill pill-neutral">${c.tipo_cargo}</span></td>
+          <td>${c.concepto}</td>
+          <td class="text-right mono">${money(c.monto_total)}</td>
+          <td class="text-right mono" style="color:#1E6B3A;font-weight:600;">${money(c.monto_pagado)}</td>
+          <td class="text-right mono" style="font-weight:700;">${money(c.saldo_pendiente)}</td>
+          <td>${badgeEstatus(c.estatus)}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function cargarPagosAdmin() {
+      const rows = await apiFetch('/pagos');
+      const tbody = document.getElementById('tablaPagosAdmin');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-row">Aún no se registran abonos.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map((p) => `
+        <tr>
+          <td class="mono" style="font-weight:700;color:#6E5184;">#${p.id_pago}</td>
+          <td class="mono" style="font-size:12px;color:#6C6573;">${fmtDate(p.fecha_pago)}</td>
+          <td>${p.socio}</td>
+          <td>${p.concepto_cargo || '-'}</td>
+          <td class="text-right mono" style="color:#1E6B3A;font-weight:700;">${money(p.monto_abonado || p.monto_total_recibido)}</td>
+          <td><span class="pill pill-emerald">${p.metodo_pago}</span></td>
+          <td style="font-size:12px;color:#6C6573;">${p.referencia || '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function cargarEgresosAdmin() {
+      const rows = await apiFetch('/egresos');
+      const tbody = document.getElementById('tablaEgresosAdmin');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-row">Aún no se registran egresos.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map((e) => `
+        <tr>
+          <td class="mono" style="font-weight:700;color:#9B1C1C;">#${e.id_egreso}</td>
+          <td class="mono" style="font-size:12px;color:#6C6573;">${fmtDate(e.fecha_egreso)}</td>
+          <td>${e.concepto}</td>
+          <td><span class="pill pill-danger">${e.categoria}</span></td>
+          <td class="text-right mono" style="color:#9B1C1C;font-weight:700;">${money(e.monto)}</td>
+          <td style="font-size:12px;color:#6C6573;">${e.comprobante_ref || '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function cargarHistorialCortes() {
+      const rows = (await apiFetch('/egresos/cortes-historial'))
+        .sort((a, b) => Number(a.id_corte) - Number(b.id_corte));
+      cortesHistorialCache = rows;
+      const tbody = document.getElementById('tablaCortesHistorial');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="empty-row">Aún no hay cortes de caja guardados.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map((c) => `
+        <tr>
+          <td class="mono" style="font-weight:700;color:#6E5184;">#${c.id_corte}</td>
+          <td class="mono" style="font-size:12px;">${fmtShortDate(c.fecha_inicio)} al ${fmtShortDate(c.fecha_fin)}</td>
+          <td class="text-right mono">${money(c.saldo_inicial)}</td>
+          <td class="text-right mono" style="color:#1E6B3A;font-weight:600;">${money(c.total_ingresos)}</td>
+          <td class="text-right mono" style="color:#9B1C1C;font-weight:600;">${money(c.total_egresos)}</td>
+          <td class="text-right mono" style="color:#6E5184;font-weight:700;">${money(c.balance_neto)}</td>
+          <td class="text-right mono" style="font-weight:700;">${money(c.saldo_final)}</td>
+          <td>${c.ejecutado_por_nombre}</td>
+          <td class="corte-history-actions">
+            <button type="button" class="btn btn-soft-plum btn-corte-action" title="Imprimir o guardar como PDF" onclick="imprimirCorteGuardado(${c.id_corte})">PDF</button>
+            <button type="button" class="btn btn-soft-emerald btn-corte-action" title="Exportar corte a CSV" onclick="exportarCorteGuardadoCSV(${c.id_corte})">CSV</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function cargarUsuariosAdmin() {
+      const usuarios = await apiFetch('/usuarios');
+      const rows = usuarios.filter((u) => u.rol === 'MIEMBRO');
+      usuariosCache = rows;
+      const mayorNumeroSocio = rows.reduce((mayor, usuario) => {
+        const coincidencia = /^SOC-(\d+)$/i.exec(String(usuario.numero_socio || ''));
+        return coincidencia ? Math.max(mayor, Number(coincidencia[1])) : mayor;
+      }, 0);
+      document.getElementById('usrNumSocioPreview').value =
+        `SOC-${String(mayorNumeroSocio + 1).padStart(3, '0')}`;
+      poblarSelectoresSocios();
+      const tbody = document.getElementById('tablaUsuariosAdmin');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-row">No hay socios registrados.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map((u) => `
+        <tr>
+          <td class="mono" style="font-size:12px;color:#6C6573;">${u.numero_socio || '-'}</td>
+          <td style="font-weight:600;">${u.nombre_completo}</td>
+          <td>${u.correo}</td>
+          <td><span class="pill pill-rose">${u.rol}</span></td>
+          <td class="text-right mono">${money(u.cuota_mensual_base)}</td>
+          <td><span class="pill ${u.activo ? 'pill-emerald' : 'pill-danger'}">${u.activo ? 'ACTIVO' : 'INACTIVO'}</span></td>
+          <td>
+            <button type="button" class="btn ${u.activo ? 'btn-deactivate' : 'btn-soft-emerald'}" onclick="cambiarEstadoUsuarioAdmin(${u.id_usuario}, ${!u.activo}, this)">
+              ${u.activo ? 'Desactivar' : 'Activar'}
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function cambiarEstadoUsuarioAdmin(idUsuario, activo, button) {
+      button.disabled = true;
+      try {
+        const res = await apiFetch(`/usuarios/${idUsuario}/estado`, {
+          method: 'PATCH',
+          body: JSON.stringify({ activo })
+        });
+        showAlert(res.mensaje);
+        await cargarUsuariosAdmin();
+      } catch (err) {
+        button.disabled = false;
+        showAlert(err.message, true);
+      }
+    }
+
+    document.getElementById('formUsuario').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await apiFetch('/usuarios', {
+          method: 'POST',
+          body: JSON.stringify({
+            nombre_completo: document.getElementById('usrNombre').value,
+            correo: document.getElementById('usrCorreo').value,
+            password: document.getElementById('usrPassword').value,
+            rol: 'MIEMBRO',
+            numero_socio: document.getElementById('usrNumSocioPreview').value,
+            cuota_mensual_base: document.getElementById('usrCuotaBase').value
+          })
+        });
+        showAlert(`${res.mensaje} No. de socio ${res.usuario.numero_socio} (ID #${res.usuario.id_usuario}).`);
+        e.target.reset();
+        document.getElementById('usrCuotaBase').value = '500.00';
+        await cargarUsuariosAdmin();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    });
+
+    document.getElementById('formCuotaMensual').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await apiFetch('/cargos/mensuales', {
+          method: 'POST',
+          body: JSON.stringify({
+            periodo_mes: document.getElementById('cmMes').value,
+            periodo_anio: document.getElementById('cmAnio').value,
+            concepto: document.getElementById('cmConcepto').value || undefined,
+            fecha_emision: document.getElementById('cmFechaEmision').value,
+            fecha_vencimiento: document.getElementById('cmFechaVencimiento').value || null
+          })
+        });
+        showAlert(`${res.mensaje} Cargos generados: ${res.cargos_creados}`);
+        cargarCargosAdmin();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    });
+
+    document.getElementById('formCargoExtra').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const aplicar_a_todos = document.getElementById('ceTodos').checked;
+        const id_usuario = document.getElementById('ceIdUsuario').value;
+        const res = await apiFetch('/cargos/extraordinarios', {
+          method: 'POST',
+          body: JSON.stringify({
+            concepto: document.getElementById('ceConcepto').value,
+            monto_total: document.getElementById('ceMonto').value,
+            fecha_emision: document.getElementById('ceFechaEmision').value,
+            fecha_vencimiento: document.getElementById('ceFechaVencimiento').value || null,
+            aplicar_a_todos,
+            id_usuario: aplicar_a_todos ? null : Number(id_usuario)
+          })
+        });
+        showAlert(`${res.mensaje} Cargos creados: ${res.cargos_creados}`);
+        e.target.reset();
+        document.getElementById('ceFechaEmision').value = hoy;
+        toggleDestinoExtra();
+        cargarCargosAdmin();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    });
+
+    document.getElementById('formAbono').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await apiFetch('/pagos', {
+          method: 'POST',
+          body: JSON.stringify({
+            id_usuario: Number(document.getElementById('abIdUsuario').value),
+            id_cargo: Number(document.getElementById('abIdCargo').value),
+            monto_abonado: Number(document.getElementById('abMonto').value),
+            metodo_pago: document.getElementById('abMetodo').value,
+            referencia: document.getElementById('abReferencia').value
+          })
+        });
+        showAlert(res.mensaje);
+        e.target.reset();
+        await cargarResumenAdmin();
+        await cargarCargosAdmin();
+        filtrarCargosPorSocio();
+        await cargarPagosAdmin();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    });
+
+    document.getElementById('formEgreso').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await apiFetch('/egresos', {
+          method: 'POST',
+          body: JSON.stringify({
+            concepto: document.getElementById('egConcepto').value,
+            categoria: document.getElementById('egCategoria').value,
+            monto: Number(document.getElementById('egMonto').value),
+            comprobante_ref: document.getElementById('egComprobante').value
+          })
+        });
+        showAlert(res.mensaje);
+        e.target.reset();
+        cargarResumenAdmin();
+        cargarEgresosAdmin();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    });
+
+    function mostrarResultadoCorte(data) {
+      ultimoCorte = data;
+      document.getElementById('corteSaldoInicial').textContent = money(data.resumen.saldo_inicial);
+      document.getElementById('corteIngresos').textContent = money(data.resumen.ingresos_periodo);
+      document.getElementById('corteEgresos').textContent = money(data.resumen.egresos_periodo);
+      document.getElementById('corteFlujo').textContent = money(data.resumen.flujo_neto_periodo);
+      document.getElementById('corteSaldoFinal').textContent = money(data.resumen.saldo_final_caja);
+      document.getElementById('cortePrintRange').textContent =
+        `Periodo: ${data.rango.fechaInicio} al ${data.rango.fechaFin}`;
+      document.getElementById('tablaCorteIngresos').innerHTML = data.ingresos.length
+        ? data.ingresos.map((ingreso) => `
+          <tr>
+            <td class="mono">#${ingreso.id_pago}</td>
+            <td class="mono">${fmtDate(ingreso.fecha_pago)}</td>
+            <td>${escapeHtml(ingreso.socio)}</td>
+            <td><span class="pill pill-emerald">${escapeHtml(ingreso.metodo_pago)}</span></td>
+            <td>${escapeHtml(ingreso.referencia || '-')}</td>
+            <td class="text-right mono">${money(ingreso.monto_total_recibido)}</td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="6" class="empty-row">No hay ingresos en este periodo.</td></tr>';
+      document.getElementById('tablaCorteEgresos').innerHTML = data.egresos.length
+        ? data.egresos.map((egreso) => `
+          <tr>
+            <td class="mono">#${egreso.id_egreso}</td>
+            <td class="mono">${fmtDate(egreso.fecha_egreso)}</td>
+            <td><span class="pill pill-danger">${escapeHtml(egreso.categoria)}</span></td>
+            <td>${escapeHtml(egreso.concepto)}</td>
+            <td>${escapeHtml(egreso.comprobante_ref || '-')}</td>
+            <td class="text-right mono">${money(egreso.monto)}</td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="6" class="empty-row">No hay egresos en este periodo.</td></tr>';
+
+      document.getElementById('resultadoCorte').classList.remove('hidden');
+      document.getElementById('cortePrintHeader').classList.remove('hidden');
+      document.getElementById('btnCsvCorte').disabled = false;
+      document.getElementById('btnPrintCorte').disabled = false;
+    }
+
+    document.getElementById('formCorte').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const inicio = document.getElementById('corteInicio').value;
+        const fin = document.getElementById('corteFin').value;
+        const guardar = document.getElementById('corteGuardar').checked;
+        const data = await apiFetch(`/egresos/corte-caja?fechaInicio=${inicio}&fechaFin=${fin}&guardar=${guardar}`);
+        mostrarResultadoCorte(data);
+
+        if (guardar) {
+          showAlert('Corte de caja generado y guardado en la tabla cortes_caja.');
+          cargarHistorialCortes();
+        } else {
+          showAlert('Corte calculado. No se agregó a la lista de cortes guardados.');
+        }
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    });
+
+    function exportarCorteCSV(corte = ultimoCorte) {
+      if (!corte) return;
+      const r = corte.resumen;
+      const lineas = [
+        ['CORTE DE CAJA', `${corte.rango.fechaInicio} al ${corte.rango.fechaFin}`],
+        [],
+        ['Resumen', 'Monto'],
+        ['Saldo Inicial', r.saldo_inicial],
+        ['Ingresos del Periodo', r.ingresos_periodo],
+        ['Egresos del Periodo', r.egresos_periodo],
+        ['Flujo Neto del Periodo', r.flujo_neto_periodo],
+        ['Saldo Final en Caja', r.saldo_final_caja],
+        [],
+        ['Ingresos del Periodo'],
+        ['Folio', 'Fecha', 'Socio', 'Método', 'Referencia', 'Monto'],
+        ...corte.ingresos.map((ingreso) => [
+          ingreso.id_pago,
+          fmtDate(ingreso.fecha_pago),
+          ingreso.socio,
+          ingreso.metodo_pago,
+          ingreso.referencia || '',
+          ingreso.monto_total_recibido
+        ]),
+        [],
+        ['Egresos del Periodo'],
+        ['Folio', 'Fecha', 'Categoría', 'Concepto', 'Comprobante', 'Monto'],
+        ...corte.egresos.map((egreso) => [
+          egreso.id_egreso,
+          fmtDate(egreso.fecha_egreso),
+          egreso.categoria,
+          egreso.concepto,
+          egreso.comprobante_ref || '',
+          egreso.monto
+        ])
+      ];
+      const csv = lineas.map((row) => row.map((value) => {
+        const text = String(value ?? '');
+        const safeText = typeof value === 'string' && /^[\s]*[=+\-@]/.test(text) ? `'${text}` : text;
+        return `"${safeText.replace(/"/g, '""')}"`;
+      }).join(',')).join('\n');
+      const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `corte_caja_${corte.rango.fechaInicio}_${corte.rango.fechaFin}.csv`;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function obtenerReporteCorteGuardado(idCorte) {
+      const guardado = cortesHistorialCache.find((corte) => Number(corte.id_corte) === Number(idCorte));
+      if (!guardado) throw new Error('Actualiza el historial e intenta de nuevo.');
+
+      const fechaInicio = fmtShortDate(guardado.fecha_inicio);
+      const fechaFin = fmtShortDate(guardado.fecha_fin);
+      const corte = await apiFetch(
+        `/egresos/corte-caja?fechaInicio=${fechaInicio}&fechaFin=${fechaFin}&guardar=false`
+      );
+      corte.resumen = {
+        saldo_inicial: guardado.saldo_inicial,
+        ingresos_periodo: guardado.total_ingresos,
+        egresos_periodo: guardado.total_egresos,
+        flujo_neto_periodo: guardado.balance_neto,
+        saldo_final_caja: guardado.saldo_final
+      };
+      return corte;
+    }
+
+    async function exportarCorteGuardadoCSV(idCorte) {
+      try {
+        const corte = await obtenerReporteCorteGuardado(idCorte);
+        exportarCorteCSV(corte);
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    async function imprimirCorteGuardado(idCorte) {
+      const ventanaImpresion = window.open('', '_blank');
+      if (!ventanaImpresion) {
+        showAlert('Permite las ventanas emergentes para imprimir el corte.', true);
+        return;
+      }
+
+      try {
+        const corte = await obtenerReporteCorteGuardado(idCorte);
+        const resumen = corte.resumen;
+        const filasIngresos = corte.ingresos.map((ingreso) => `
+          <tr>
+            <td>#${escapeHtml(ingreso.id_pago)}</td>
+            <td>${escapeHtml(fmtDate(ingreso.fecha_pago))}</td>
+            <td>${escapeHtml(ingreso.socio)}</td>
+            <td>${escapeHtml(ingreso.metodo_pago)}</td>
+            <td>${escapeHtml(ingreso.referencia || '-')}</td>
+            <td class="text-right">${escapeHtml(money(ingreso.monto_total_recibido))}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="6" class="empty-row">No hay ingresos en este periodo.</td></tr>';
+        const filasEgresos = corte.egresos.map((egreso) => `
+          <tr>
+            <td>#${escapeHtml(egreso.id_egreso)}</td>
+            <td>${escapeHtml(fmtDate(egreso.fecha_egreso))}</td>
+            <td>${escapeHtml(egreso.categoria)}</td>
+            <td>${escapeHtml(egreso.concepto)}</td>
+            <td>${escapeHtml(egreso.comprobante_ref || '-')}</td>
+            <td class="text-right">${escapeHtml(money(egreso.monto))}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="6" class="empty-row">No hay egresos en este periodo.</td></tr>';
+        const stylesheetUrl = new URL('styles.css', document.baseURI).href;
+        const titulo = `Corte de caja ${corte.rango.fechaInicio} al ${corte.rango.fechaFin}`;
+        const html = `<!doctype html>
+          <html lang="es">
+            <head>
+              <meta charset="UTF-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+              <title>${escapeHtml(titulo)}</title>
+              <link rel="stylesheet" href="${escapeHtml(stylesheetUrl)}">
+            </head>
+            <body>
+              <main class="container">
+                <div id="corteResultadoCard" class="card">
+                  <div id="cortePrintHeader" class="corte-report-header">
+                    <h1 class="card-title">Reporte de corte de caja</h1>
+                    <p class="socio-sub">Periodo: ${escapeHtml(corte.rango.fechaInicio)} al ${escapeHtml(corte.rango.fechaFin)}</p>
+                  </div>
+                  <div id="corteResultado">
+                    <div class="corte-grid">
+                      <div class="corte-box"><p class="corte-label">Saldo Inicial</p><p class="corte-amount">${escapeHtml(money(resumen.saldo_inicial))}</p></div>
+                      <div class="corte-box emerald"><p class="corte-label">Ingresos Periodo</p><p class="corte-amount">${escapeHtml(money(resumen.ingresos_periodo))}</p></div>
+                      <div class="corte-box rose"><p class="corte-label">Egresos Periodo</p><p class="corte-amount">${escapeHtml(money(resumen.egresos_periodo))}</p></div>
+                      <div class="corte-box plum"><p class="corte-label">Flujo Neto</p><p class="corte-amount">${escapeHtml(money(resumen.flujo_neto_periodo))}</p></div>
+                      <div class="corte-box dark"><p class="corte-label">Saldo Final Caja</p><p class="corte-amount">${escapeHtml(money(resumen.saldo_final_caja))}</p></div>
+                    </div>
+                    <div class="table-card section-gap">
+                      <div class="table-header"><h2 class="card-title">Ingresos del periodo</h2></div>
+                      <div class="table-wrap"><table>
+                        <thead><tr><th>Folio</th><th>Fecha</th><th>Socio</th><th>Método</th><th>Referencia</th><th class="text-right">Monto</th></tr></thead>
+                        <tbody>${filasIngresos}</tbody>
+                      </table></div>
+                    </div>
+                    <div class="table-card">
+                      <div class="table-header"><h2 class="card-title">Egresos del periodo</h2></div>
+                      <div class="table-wrap"><table>
+                        <thead><tr><th>Folio</th><th>Fecha</th><th>Categoría</th><th>Concepto</th><th>Comprobante</th><th class="text-right">Monto</th></tr></thead>
+                        <tbody>${filasEgresos}</tbody>
+                      </table></div>
+                    </div>
+                  </div>
+                </div>
+              </main>
+            ${'</bo' + 'dy>'}
+          </html>`;
+
+        ventanaImpresion.addEventListener('load', () => {
+          ventanaImpresion.focus();
+          ventanaImpresion.print();
+        }, { once: true });
+        ventanaImpresion.addEventListener('afterprint', () => ventanaImpresion.close(), { once: true });
+        ventanaImpresion.document.open();
+        ventanaImpresion.document.write(html);
+        ventanaImpresion.document.close();
+      } catch (err) {
+        ventanaImpresion.close();
+        showAlert(err.message, true);
+      }
+    }
+
+    function exportarCortePDF() {
+      if (!ultimoCorte) return;
+      const tituloOriginal = document.title;
+      document.title = `corte_caja_${ultimoCorte.rango.fechaInicio}_${ultimoCorte.rango.fechaFin}`;
+      window.addEventListener('afterprint', () => {
+        document.title = tituloOriginal;
+      }, { once: true });
+      window.print();
+    }
+
+    async function cargarPortalSocio() {
+      const data = await apiFetch('/socio/estado-cuenta');
+      document.getElementById('socioSaldoTotal').textContent = money(data.saldo_pendiente_total);
+
+      const cargosBody = document.getElementById('tablaSocioCargos');
+      cargosBody.innerHTML = data.cargos.length
+        ? data.cargos.map((c) => `
+          <tr>
+            <td style="font-weight:600;">${c.concepto}</td>
+            <td><span class="pill pill-neutral">${c.tipo_cargo}</span></td>
+            <td class="text-right mono">${money(c.monto_total)}</td>
+            <td class="text-right mono" style="color:#1E6B3A;font-weight:600;">${money(c.monto_pagado)}</td>
+            <td class="text-right mono" style="font-weight:700;">${money(c.saldo_pendiente)}</td>
+            <td>${badgeEstatus(c.estatus)}</td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="6" class="empty-row">No tienes cargos registrados.</td></tr>';
+
+      const abonosBody = document.getElementById('tablaSocioAbonos');
+      abonosBody.innerHTML = data.historial_abonos.length
+        ? data.historial_abonos.map((a) => `
+          <tr>
+            <td class="mono" style="font-weight:700;color:#6E5184;">#${a.id_pago}</td>
+            <td class="mono" style="font-size:12px;color:#6C6573;">${fmtDate(a.fecha_pago)}</td>
+            <td>${a.concepto_cargo}</td>
+            <td class="text-right mono" style="color:#1E6B3A;font-weight:700;">${money(a.monto_abonado)}</td>
+            <td><span class="pill pill-emerald">${a.metodo_pago}</span></td>
+            <td style="font-size:12px;color:#6C6573;">${a.referencia || '-'}</td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="6" class="empty-row">Aún no tienes abonos registrados.</td></tr>';
+    }
+
+    async function renderApp() {
+      const token = getStoredAuthValue('token');
+      const usuario = JSON.parse(getStoredAuthValue('usuario') || 'null');
+
+      const loginView = document.getElementById('loginView');
+      const adminView = document.getElementById('adminView');
+      const socioView = document.getElementById('socioView');
+      const userBar = document.getElementById('userBar');
+
+      loginView.classList.add('hidden');
+      adminView.classList.add('hidden');
+      socioView.classList.add('hidden');
+      userBar.classList.add('hidden');
+
+      if (!token || !usuario) {
+        cargarCorreoRecordado();
+        loginView.classList.remove('hidden');
+        return;
+      }
+
+      userBar.classList.remove('hidden');
+      document.getElementById('userBadge').textContent = usuario.nombre_completo;
+      document.getElementById('userRoleSub').textContent = usuario.rol === 'ADMIN' ? 'Administrador' : 'Socio';
+
+      if (usuario.rol === 'ADMIN') {
+        adminView.classList.remove('hidden');
+        document.querySelectorAll('.admin-panel').forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== 'panel-cargos');
+        });
+        document.querySelectorAll('.tab-btn').forEach((button) => {
+          button.classList.toggle('active', button.id === 'tab-cargos');
+        });
+        await Promise.all([
+          cargarResumenAdmin(),
+          cargarCargosAdmin(),
+          cargarUsuariosAdmin()
+        ]);
+      } else {
+        socioView.classList.remove('hidden');
+        await cargarPortalSocio();
+      }
+    }
+
+    const ahora = new Date();
+    const hoy = new Date(ahora.getTime() - ahora.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    document.getElementById('cmFechaEmision').value = hoy;
+    document.getElementById('ceFechaEmision').value = hoy;
+    document.getElementById('corteInicio').value = hoy.slice(0, 8) + '01';
+    document.getElementById('corteFin').value = hoy;
+
+    renderApp();
+  </script>
+</body>
+</html>
