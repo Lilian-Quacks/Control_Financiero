@@ -1,6 +1,6 @@
 # Sistema Web de Control Financiero y Cuotas de Asociación (ISC)
 
-Proyecto adaptado 100 % a tu esquema de SQL Server (`usuarios`, `cargos`, `pagos`, `detalle_pagos`, `egresos`, `cortes_caja`) y a tu paleta de diseño (`#F8F4EE`, `#EBE3EF`, `#F1E2E8`, `#8E6FA3`, `#6E5184`).
+Proyecto SQL Server (`usuarios`, `cargos`, `pagos`, `detalle_pagos`, `egresos`, `cortes_caja`) y a tu paleta de diseño (`#F8F4EE`, `#EBE3EF`, `#F1E2E8`, `#8E6FA3`, `#6E5184`).
 
 ## Configuración en 3 pasos
 
